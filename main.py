@@ -29,11 +29,24 @@ class PetCard(ttk.Frame):
         self.on_click = on_click
         
         self.configure(relief=tk.RAISED, borderwidth=2)
+        
+        self.create_widgets()
+        self._bind_click_events()
+    
+    def _bind_click_to_all(self, widget):
+        widget.bind("<Button-1>", self.on_click_event)
+        widget.bind("<Enter>", self.on_enter)
+        widget.bind("<Leave>", self.on_leave)
+        for child in widget.winfo_children():
+            self._bind_click_to_all(child)
+    
+    def _bind_click_events(self):
         self.bind("<Enter>", self.on_enter)
         self.bind("<Leave>", self.on_leave)
         self.bind("<Button-1>", self.on_click_event)
         
-        self.create_widgets()
+        for widget in self.winfo_children():
+            self._bind_click_to_all(widget)
     
     def create_widgets(self):
         name = self.pet_data.get('name', '未知')
@@ -788,7 +801,7 @@ class PetDetailPage(ttk.Frame):
 
 class MainPage(ttk.Frame):
     def __init__(self, parent, db_path, data_synchronizer, diet_classifier, 
-                 anomaly_detector, alert_manager, report_generator, **kwargs):
+                 anomaly_detector, alert_manager, report_generator, on_pet_select=None, **kwargs):
         super().__init__(parent, **kwargs)
         self.db_path = db_path
         self.data_synchronizer = data_synchronizer
@@ -796,7 +809,7 @@ class MainPage(ttk.Frame):
         self.anomaly_detector = anomaly_detector
         self.alert_manager = alert_manager
         self.report_generator = report_generator
-        self.parent = parent
+        self.on_pet_select = on_pet_select
         
         self.create_widgets()
         self.load_pets()
@@ -901,7 +914,8 @@ class MainPage(ttk.Frame):
             self.scrollable_frame.grid_columnconfigure(i, weight=1)
     
     def on_pet_click(self, pet_data):
-        self.parent.show_pet_detail(pet_data)
+        if self.on_pet_select:
+            self.on_pet_select(pet_data)
     
     def show_add_pet_dialog(self):
         dialog = tk.Toplevel(self)
@@ -1222,7 +1236,8 @@ class PetHealthApp:
             self.diet_classifier,
             self.anomaly_detector,
             self.alert_manager,
-            self.report_generator
+            self.report_generator,
+            on_pet_select=self.show_pet_detail
         )
         self.main_page.pack(fill=tk.BOTH, expand=True)
         
